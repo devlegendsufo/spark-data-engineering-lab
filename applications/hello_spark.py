@@ -5,7 +5,6 @@ def main():
     spark = (
         SparkSession.builder
         .appName("HelloSpark")
-        .master("local[*]")
         .getOrCreate()
     )
 

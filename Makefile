@@ -7,9 +7,9 @@ MASTER := spark-master
 WORKER_1 := spark-worker-1
 WORKER_2 := spark-worker-2
 
-APP ?= applications/hello_spark.py
+APP ?= applications/main.py
 
-.PHONY: build network up down status logs-master logs-worker-1 logs-worker-2 clean
+.PHONY: build network up down status logs-master logs-worker-1 logs-worker-2 clean submit
 
 ## Build the custom Spark image
 build:
@@ -94,13 +94,12 @@ logs-worker-2:
 clean: down
 	docker network rm $(NETWORK) 2>/dev/null || true
 
-
 ## Submit a PySpark application to the Spark cluster
-submit:
+submit: package
 	docker run --rm \
 		--name $(CLIENT) \
 		--network $(NETWORK) \
-		-v "$(CURDIR)":/workspace \
+		-v "$(PWD)":/workspace \
 		-w /workspace \
 		$(IMAGE) \
 		spark-submit \
@@ -108,4 +107,11 @@ submit:
 			--deploy-mode client \
 			--conf spark.driver.host=$(CLIENT) \
 			--conf spark.driver.bindAddress=0.0.0.0 \
+			--py-files /workspace/applications.zip \
 			$(APP)
+
+## Package application modules for Spark distribution
+package:
+	rm -f applications.zip
+	zip -r applications.zip applications \
+		-x "*/__pycache__/*" "*.pyc"

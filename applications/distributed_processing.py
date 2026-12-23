@@ -1,8 +1,4 @@
-
 import socket
-
-from pyspark.sql import SparkSession
-
 
 def inspect_partition(partition_id, rows):
     hostname = socket.gethostname()
@@ -15,14 +11,7 @@ def inspect_partition(partition_id, rows):
     }
 
 
-def main():
-    spark = (
-        SparkSession.builder
-        .appName("DistributedProcessing")
-        .getOrCreate()
-    )
-
-    # Generate distributed data
+def run(spark):
     numbers = spark.range(
         start=0,
         end=10_000_000,
@@ -37,7 +26,6 @@ def main():
 
     print(f"Total records: {numbers.count()}")
 
-    # Introduce a shuffle through groupBy
     grouped = (
         numbers
         .withColumn("group_id", numbers.id % 4)
@@ -51,7 +39,6 @@ def main():
     print("\nGrouped results:")
     grouped.show()
 
-    # Inspect partition execution
     execution_report = (
         numbers.rdd
         .mapPartitionsWithIndex(inspect_partition)
@@ -62,9 +49,3 @@ def main():
 
     for partition in execution_report:
         print(partition)
-
-    spark.stop()
-
-
-if __name__ == "__main__":
-    main()
